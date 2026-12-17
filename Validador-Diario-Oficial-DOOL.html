@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validador de Histórico — Diário Oficial</title>
+<!-- Arquivo único para usar offline no computador da escola. Se o DOOL estiver fora do ar, use a busca manual em dool.egba.ba.gov.br -->
+<style>body{margin:0}</style>
+</head>
+<body>
+<style>
+  html { color-scheme: light; }
+  body { text-align: left; font-family: Arial, Helvetica, sans-serif; background: #e9eef5; color: #16283f; margin: 0; font-size: 18px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 14px 48px; }
+  header.topo { background: #14305c; color: #fff; border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+  header.topo h1 { margin: 0 0 6px; font-size: 27px; line-height: 1.25; }
+  header.topo p { margin: 0; font-size: 17px; opacity: .92; }
+  .card { background: #fff; border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(20,48,92,.12); }
+  .card h2 { margin: 0 0 10px; font-size: 21px; color: #14305c; }
+  label.rotulo { display: block; font-weight: bold; margin: 12px 0 6px; font-size: 18px; }
+  .ajuda { font-size: 14.5px; color: #4a5a6e; margin: 4px 0 0; line-height: 1.45; }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; box-sizing: border-box; font-size: 20px; padding: 13px 12px;
+    border: 2px solid #9db2cc; border-radius: 10px; background: #fff; color: #16283f;
+  }
+  input:focus, textarea:focus { outline: 3px solid #7fb0e8; border-color: #14305c; }
+  .linha-anos { display: flex; gap: 12px; flex-wrap: wrap; }
+  .linha-anos > div { flex: 1 1 180px; }
+  .modos { display: flex; gap: 18px; flex-wrap: wrap; font-size: 19px; margin: 4px 0 6px; }
+  .modos label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold; }
+  .modos input { width: 22px; height: 22px; accent-color: #14305c; }
+  button.btn, a.btn {
+    display: inline-block; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none;
+    font-size: 20px; font-weight: bold; padding: 15px 26px; min-height: 56px; text-align: center;
+  }
+  .btn-validar { background: #137333; color: #fff; width: 100%; font-size: 23px; }
+  .btn-validar:hover { background: #0e5c29; }
+  .btn-parar { background: #b3261e; color: #fff; }
+  .btn-azul { background: #14305c; color: #fff; }
+  .btn-cinza { background: #e3eaf3; color: #14305c; border: 2px solid #9db2cc !important; font-size: 17px; padding: 11px 18px; min-height: 48px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .privacidade { font-size: 14.5px; color: #4a5a6e; background: #f2f6fb; border: 1px solid #c9d8ea; border-radius: 10px; padding: 10px 14px; margin-top: 12px; line-height: 1.5; }
+  .barra-fundo { background: #d7e1ee; border-radius: 999px; height: 20px; overflow: hidden; margin: 12px 0 6px; }
+  .barra { background: #14305c; height: 100%; width: 0%; transition: width .25s ease; }
+  #logListEl { margin: 10px 0 0; padding-left: 20px; max-height: 230px; overflow-y: auto; font-size: 15.5px; color: #33465e; line-height: 1.5; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #c9d8ea; border-top-color: #14305c; border-radius: 50%; animation: girar .8s linear infinite; vertical-align: -4px; margin-right: 8px; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .veredito { border-radius: 14px; padding: 20px 22px; }
+  .veredito .titulo-veredito { font-size: 27px; font-weight: bold; margin: 0 0 8px; }
+  .veredito p { margin: 6px 0; line-height: 1.5; }
+  .v-ok { background: #e6f4ea; border: 3px solid #137333; }
+  .v-ok .titulo-veredito { color: #0e5c29; }
+  .v-revisar { background: #fef7e0; border: 3px solid #b06000; }
+  .v-revisar .titulo-veredito { color: #7a4a00; }
+  .v-nao { background: #fce8e6; border: 3px solid #b3261e; }
+  .v-nao .titulo-veredito { color: #8c1d18; }
+  .v-encontrado { background: #e8f0fe; border: 3px solid #14305c; }
+  .v-encontrado .titulo-veredito { color: #14305c; }
+  .trecho { background: #fff; border: 2px solid #9db2cc; border-radius: 10px; padding: 14px 16px; font-size: 16.5px; line-height: 1.65; margin: 12px 0; max-height: 320px; overflow-y: auto; }
+  .trecho mark.nome { background: #ffe082; padding: 0 2px; border-radius: 3px; }
+  .trecho mark.inst { background: #a5d6a7; padding: 0 2px; border-radius: 3px; }
+  .legenda { font-size: 14.5px; color: #4a5a6e; }
+  .botoes-resultado { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .candidato { background: #fff; border: 1px solid #c9d8ea; border-left: 6px solid #b06000; border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .candidato p { margin: 4px 0; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { border: 1px solid #c9d8ea; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #14305c; color: #fff; }
+  .selo { font-weight: bold; padding: 2px 9px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; }
+  .selo-ok { background: #137333; color: #fff; }
+  .selo-revisar { background: #b06000; color: #fff; }
+  .selo-nao { background: #b3261e; color: #fff; }
+  .selo-canc { background: #616a75; color: #fff; }
+  .selo-encontrado { background: #14305c; color: #fff; }
+  .retificar-select {
+    font-size: 15.5px; padding: 9px 8px; min-height: 44px; width: 100%; min-width: 158px;
+    border: 2px solid #9db2cc; border-radius: 8px; background: #fff; color: #16283f;
+  }
+  .acoes-hist { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .passos { margin: 0; padding-left: 22px; line-height: 1.6; font-size: 16.5px; }
+  .erro-caixa { background: #fce8e6; border: 2px solid #b3261e; border-radius: 10px; padding: 12px 16px; margin-top: 12px; font-size: 16.5px; line-height: 1.5; }
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    header.topo h1 { font-size: 23px; }
+    .btn-validar { font-size: 21px; }
+  }
+  @media print {
+    header.topo, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #999; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="topo">
+    <h1>Validador de Histórico — Diário Oficial</h1>
+  </header>
+
+  <div class="card">
+    <h2>Passo 1 — Instituição</h2>
+    <label class="rotulo" for="institutionInput">Nome da instituição</label>
+    <input type="text" id="institutionInput" placeholder="Nome da instituição" autocomplete="off">
+    <p class="ajuda">Escreva como aparece no Diário. Se lá estiver escrito de outro jeito (por exemplo, “COLÉGIO ESTADUAL MODELO”), o validador entende como a mesma instituição. Outros jeitos de escrever podem ser listados abaixo, separados por ponto e vírgula — é opcional.</p>
+    <label class="rotulo" for="variationsInput">Outras formas do nome no Diário (opcional)</label>
+    <input type="text" id="variationsInput" placeholder="Ex.: COLÉGIO ESTADUAL MODELO; COL. MODELO" autocomplete="off">
+    <label style="display:flex; align-items:center; gap:10px; font-weight:bold; font-size:18px; margin-top:16px; cursor:pointer;">
+      <input type="checkbox" id="soNomeChk" style="width:24px; height:24px; accent-color:#14305c;">
+      Não sei a instituição — procurar só pelo nome do aluno
+    </label>
+    <p class="ajuda">Use quando a instituição for desconhecida ou diferente para cada aluno (por exemplo, certificação pelo ENCCEJA). Nesse modo o resultado aparece como <b>ENCONTRADO</b>, não como VALIDADO, porque a instituição não é conferida.</p>
+
+    <h2 style="margin-top:22px;">Passo 2 — Aluno</h2>
+    <div class="modos">
+      <label><input type="radio" name="modoAluno" value="um" checked> Um aluno</label>
+      <label><input type="radio" name="modoAluno" value="lote"> Vários alunos (lista)</label>
+    </div>
+    <div id="blocoUmEl">
+      <label class="rotulo" for="alunoInput">Nome completo do aluno</label>
+      <input type="text" id="alunoInput" placeholder="Ex.: Maria da Silva Santos" autocomplete="off">
+    </div>
+    <div id="blocoLoteEl" hidden>
+      <label class="rotulo" for="loteTextarea">Nomes completos — um por linha</label>
+      <textarea id="loteTextarea" rows="6" placeholder="Um nome completo por linha"></textarea>
+      <p class="ajuda">Aluno com outra instituição: termine a linha com <b>|</b> e o nome da instituição dele (ex.: Maria Silva | Colégio Estadual Modelo). Se deixar o que vem depois do <b>|</b> vazio, aquele aluno é procurado só pelo nome.</p>
+    </div>
+    <div class="linha-anos">
+      <div>
+        <label class="rotulo" for="anoIniInput">Ano inicial (opcional)</label>
+        <input type="text" id="anoIniInput" inputmode="numeric" placeholder="Ex.: 2014">
+      </div>
+      <div>
+        <label class="rotulo" for="anoFimInput">Ano final (opcional)</label>
+        <input type="text" id="anoFimInput" inputmode="numeric" placeholder="Ex.: 2015">
+      </div>
+    </div>
+    <p class="ajuda">Se souber o ano de conclusão, preencher ajuda a procurar em menos páginas quando há muitos alunos com o mesmo nome.</p>
+
+    <div style="margin-top:18px;">
+      <button type="button" class="btn btn-validar" id="validarBtn">VALIDAR NO DIÁRIO OFICIAL</button>
+      <button type="button" class="btn btn-parar" id="pararBtn" hidden style="width:100%; margin-top:10px;">PARAR</button>
+      <button type="button" class="btn btn-cinza" id="limparTudoBtn" style="width:100%; margin-top:10px; font-size:19px;">LIMPAR TUDO — apagar o resultado da tela</button>
+    </div>
+    <p class="privacidade">Privacidade: ao validar, o nome do aluno é enviado ao site oficial do Diário Oficial (<b>dool.egba.ba.gov.br</b>) para fazer a busca. O histórico desta tela fica salvo somente neste computador/navegador — não é enviado para o colégio nem para terceiros.</p>
+    <div id="erroCtn"></div>
+  </div>
+
+  <div class="card" id="progressoCardEl" hidden>
+    <h2 id="statusEl"><span class="spinner"></span>Procurando...</h2>
+    <div class="barra-fundo"><div class="barra" id="progressoBarraEl"></div></div>
+    <p class="ajuda" id="progressoTextoEl"></p>
+    <ul id="logListEl"></ul>
+  </div>
+
+  <div id="resultadoCtn"></div>
+
+  <div class="card">
+    <h2>Como funciona</h2>
+    <ol class="passos">
+      <li>O validador busca o nome completo do aluno no site oficial do DOOL.</li>
+      <li>Para cada página encontrada, ele lê o texto da página inteira (o mesmo texto que o Ctrl+F encontra no PDF) e procura o <b>nome do aluno</b> e o <b>nome da instituição</b>.</li>
+      <li>Se os dois estiverem juntos no mesmo trecho da página (no mesmo edital da instituição), ele marca <b>VALIDADO</b> e mostra o trecho como prova. Se o aluno estiver numa página de outra instituição, ele descarta aquela página e continua procurando.</li>
+      <li>Quando validar, baixe o PDF oficial da página pelo botão da tela e guarde junto ao histórico do aluno. É esse PDF que comprova.</li>
+    </ol>
+    <p class="ajuda">Se o site do Diário estiver fora do ar ou a internet falhar, o manual continua valendo: abra <a href="https://dool.egba.ba.gov.br/" target="_blank" rel="noopener">dool.egba.ba.gov.br</a>, use a “Busca por palavra” e confira instituição e aluno na mesma página.</p>
+  </div>
+
+  <div class="card no-print">
+    <h2>Histórico de validações neste computador</h2>
+    <p id="histMsgEl" class="ajuda" role="status"></p>
+    <div id="historicoCtn"><p class="ajuda">Nenhuma validação registrada ainda.</p></div>
+    <div class="acoes-hist">
+      <button type="button" class="btn btn-cinza" id="exportarBtn">Exportar histórico (CSV)</button>
+      <button type="button" class="btn btn-cinza" id="limparBtn">Limpar histórico</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var DOOL = "https://dool.egba.ba.gov.br";
+  var MAX_VERIFICAR = 400;           // teto de páginas conferidas por aluno
+  var DIST_MAX = 3000;               // distância máxima (caracteres) entre instituição e aluno no mesmo trecho
+  var HIST_KEY = "doolValidatorHistoryV1";
+  var PREF_KEY = "doolValidatorPrefsV2"; // V2: começa vazio para qualquer instituição; salva só o que a pessoa digitou
+  var cancelado = false;
+  var abortCtrl = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var institutionInput = $("institutionInput"), variationsInput = $("variationsInput"), soNomeChk = $("soNomeChk");
+  var alunoInput = $("alunoInput"), loteTextarea = $("loteTextarea");
+  var blocoUmEl = $("blocoUmEl"), blocoLoteEl = $("blocoLoteEl");
+  var anoIniInput = $("anoIniInput"), anoFimInput = $("anoFimInput");
+  var validarBtn = $("validarBtn"), pararBtn = $("pararBtn"), limparTudoBtn = $("limparTudoBtn");
+  var progressoCardEl = $("progressoCardEl"), statusEl = $("statusEl");
+  var progressoBarraEl = $("progressoBarraEl"), progressoTextoEl = $("progressoTextoEl");
+  var logListEl = $("logListEl"), resultadoCtn = $("resultadoCtn"), erroCtn = $("erroCtn");
+  var historicoCtn = $("historicoCtn"), histMsgEl = $("histMsgEl");
+
+  /* ---------- normalização ---------- */
+  function stripAccents(s) {
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function normTokens(s) {
+    return stripAccents(s).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  }
+  // Texto alinhado caractere a caractere com o original (para achar no original depois)
+  function alinhado(texto) {
+    var out = "", map = [];
+    for (var i = 0; i < texto.length; i++) {
+      var d = stripAccents(texto[i]).toUpperCase().replace(/[^A-Z0-9]/g, " ");
+      for (var k = 0; k < d.length; k++) { out += d[k]; map.push(i); }
+    }
+    return { texto: out, map: map };
+  }
+  function tokenizar(al) {
+    var toks = [], re = /[A-Z0-9]+/g, m;
+    while ((m = re.exec(al.texto)) !== null) toks.push({ t: m[0], i: m.index, j: m.index + m[0].length });
+    return toks;
+  }
+  var STOP = { DE: 1, DA: 1, DO: 1, DAS: 1, DOS: 1, E: 1, EM: 1, A: 1, O: 1, AS: 1, OS: 1, NO: 1, NA: 1 };
+  function tokEq(a, b) {
+    if (a === b) return true;
+    if ((a === "COLEGIO" && b === "COL") || (a === "COL" && b === "COLEGIO")) return true;
+    return false;
+  }
+  // Acha a sequência de tokens da consulta, permitindo até maxGap tokens "extras" entre um e outro
+  // (ex.: COLEGIO [ESTADUAL] MODELO). Retorna ocorrências com posições em caracteres do texto alinhado.
+  function acharSequencia(toks, consulta, maxGap, tirarStopwords) {
+    var q = consulta.filter(function (t) { return !tirarStopwords || !STOP[t]; });
+    if (!q.length) return [];
+    var occ = [];
+    for (var s = 0; s < toks.length; s++) {
+      if (!tokEq(toks[s].t, q[0])) continue;
+      var qi = 1, last = s, ok = true;
+      while (qi < q.length) {
+        var found = -1;
+        var limite = Math.min(toks.length - 1, last + maxGap + 1);
+        for (var k = last + 1; k <= limite; k++) { if (tokEq(toks[k].t, q[qi])) { found = k; break; } }
+        if (found < 0) { ok = false; break; }
+        last = found; qi++;
+      }
+      if (ok) occ.push({ ini: toks[s].i, fim: toks[last].j, tokIni: s, tokFim: last });
+    }
+    return occ;
+  }
+  function distancia(a, b) {
+    if (a.fim <= b.ini) return b.ini - a.fim;
+    if (b.fim <= a.ini) return a.ini - b.fim;
+    return 0;
+  }
+  function escaparHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function trechoMarcado(original, al, alunoOcc, instOcc) {
+    // Janela cobre aluno E instituição (com margem para contexto)
+    var iniA = alunoOcc.ini - 420, fimA = alunoOcc.fim + 520;
+    if (instOcc) { iniA = Math.min(iniA, instOcc.ini - 80); fimA = Math.max(fimA, instOcc.fim + 80); }
+    iniA = Math.max(0, iniA); fimA = Math.min(al.texto.length, fimA);
+    var iniO = al.map[Math.min(iniA, al.map.length - 1)] || 0;
+    var fimIdx = Math.min(fimA - 1, al.map.length - 1);
+    var fimO = fimIdx >= 0 ? (al.map[fimIdx] + 1) : original.length;
+    var marcas = [];
+    if (instOcc) marcas.push({ ini: al.map[instOcc.ini], fim: al.map[instOcc.fim - 1] + 1, classe: "inst" });
+    marcas.push({ ini: al.map[alunoOcc.ini], fim: al.map[alunoOcc.fim - 1] + 1, classe: "nome" });
+    marcas.sort(function (x, y) { return x.ini - y.ini; });
+    var html = "", pos = iniO;
+    marcas.forEach(function (mk) {
+      var s = Math.max(mk.ini, iniO), e = Math.min(mk.fim, fimO);
+      if (s > pos) html += escaparHtml(original.slice(pos, s));
+      if (e > s) html += '<mark class="' + mk.classe + '">' + escaparHtml(original.slice(s, e)) + "</mark>";
+      pos = Math.max(pos, e);
+    });
+    if (pos < fimO) html += escaparHtml(original.slice(pos, fimO));
+    return (iniA > 0 ? "… " : "") + html + (fimA < al.texto.length ? " …" : "");
+  }
+
+  /* ---------- conferência de uma página ---------- */
+  function conferirPagina(conteudo, aluno, instituicoes) {
+    var al = alinhado(conteudo);
+    var toks = tokenizar(al);
+    var editais = [];
+    toks.forEach(function (tk) { if (tk.t === "EDITAL") editais.push(tk.i); });
+    function segmento(pos) {
+      var n = 0;
+      for (var i = 0; i < editais.length; i++) { if (editais[i] < pos) n++; else break; }
+      return n;
+    }
+    var alunoToks = normTokens(aluno);
+    var alunoOcc = acharSequencia(toks, alunoToks, 0, false);          // nome inteiro, colado
+    var alunoFlexOk = alunoOcc.length > 0;
+    if (!alunoFlexOk) alunoOcc = acharSequencia(toks, alunoToks, 2, true); // tolerante a palavra no meio
+    var conjunto = {};
+    toks.forEach(function (tk) { conjunto[tk.t] = true; });
+    var alunoParcial = alunoToks.filter(function (t) { return !STOP[t]; })
+      .every(function (t) { return conjunto[t]; });
+
+    var melhor = null; // melhor par instituição+aluno
+    instituicoes.forEach(function (inst) {
+      var instOccs = acharSequencia(toks, normTokens(inst), 2, true);
+      instOccs.forEach(function (io) {
+        alunoOcc.forEach(function (ao) {
+          var cand = {
+            inst: inst, instOcc: io, alunoOcc: ao,
+            dist: distancia(io, ao),
+            mesmoSegmento: segmento(io.ini) === segmento(ao.ini) && editais.length > 0
+          };
+          if (!melhor || cand.dist < melhor.dist) melhor = cand;
+        });
+      });
+    });
+
+    var temInst = instituicoes.some(function (inst) {
+      return acharSequencia(toks, normTokens(inst), 2, true).length > 0;
+    });
+
+    var veredito = "sem_aluno";
+    if (alunoOcc.length && instituicoes.length === 0) veredito = "so_nome";
+    else if (alunoOcc.length && melhor && (melhor.mesmoSegmento || melhor.dist <= DIST_MAX)) veredito = "validado";
+    else if (alunoOcc.length && melhor) veredito = "revisar";
+    else if (alunoOcc.length && !temInst) veredito = "sem_instituicao";
+    else if (alunoOcc.length) veredito = "sem_instituicao";
+    else if (alunoParcial) veredito = "parcial";
+
+    return {
+      veredito: veredito, alunoOcc: alunoOcc, alunoFlexOk: alunoFlexOk,
+      alunoParcial: alunoParcial, melhor: melhor, temInst: temInst,
+      alinhado: al, conteudo: conteudo
+    };
+  }
+
+  /* ---------- acesso ao DOOL ---------- */
+  async function buscarPaginaApi(nome, paginaApi, exata, di, df) {
+    var q = exata ? '"' + nome.replace(/"/g, "") + '"' : nome;
+    var filtros = "";
+    if (di) filtros += "/di:" + di;
+    if (df) filtros += "/df:" + df;
+    var url = DOOL + "/busca/busca/buscar/query/" + paginaApi + filtros + "/?1=1&q=" + encodeURIComponent(q);
+    var tentativas = [];
+    // 3 tentativas diretas com pausa entre elas: o DOOL falha de forma intermitente
+    // (principalmente em conexão de celular/dados móveis) e costuma responder na 2ª ou 3ª.
+    for (var tentativa = 0; tentativa < 3; tentativa++) {
+      if (cancelado) throw new Error("cancelado");
+      try {
+        var ctrl = new AbortController(); abortCtrl = ctrl;
+        var r = await fetch(url, { signal: ctrl.signal });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return await r.json();
+      } catch (e1) {
+        tentativas.push(String(e1));
+        if (tentativa < 2) await new Promise(function (res) { setTimeout(res, 1200); });
+      }
+    }
+    try {
+      if (window.root && root.superFetch) {
+        var r2 = await root.superFetch(url);
+        if (!r2.ok) throw new Error("HTTP " + r2.status);
+        return await r2.json();
+      }
+      throw new Error("sem superFetch");
+    } catch (e2) { tentativas.push(String(e2)); }
+    throw new Error("Não consegui falar com o site do Diário Oficial. Verifique a internet e tente de novo. (" + tentativas.join(" / ") + ")");
+  }
+  function linkPdf(hit) {
+    var s = hit._source;
+    var id = s.edicao_id || s.diario_id;
+    return DOOL + "/portal/edicoes/download/" + id + "/" + s.pagina;
+  }
+  function linkPdfPaginaViewer(hit, nome) {
+    // Visualizador oficial do PDF DAQUELA página (pdf.js do próprio DOOL): /ver/{id}/{pagina}/{nome}
+    // Embutir o arquivo PDF direto (download) não funciona: baixar via iframe/object/embed não gera
+    // evento load nem desenha (o site entrega como download) — testado no navegador.
+    var s = hit._source;
+    var id = s.edicao_id || s.diario_id;
+    return DOOL + "/ver/" + id + "/" + s.pagina + "/" + encodeURIComponent(String(nome).replace(/"/g, ""));
+  }
+  function linkVer(hit, nome) {
+    // "Ver em PDF" (/ver/...) abre um visualizador que fica cinza e não desenha a página no Firefox
+    // (relatado pelo usuário). O caminho oficial equivalente que funciona é o Visualizar Flip:
+    // /ver-flip/{id}/#/e:{id}/p:{pagina}?find={nome}  (formato do JS da própria busca do DOOL)
+    var s = hit._source;
+    var id = s.edicao_id || s.diario_id;
+    return DOOL + "/ver-flip/" + id + "/#/e:" + id + "/p:" + s.pagina + "?find=" + nome;
+  }
+  function dataHit(hit) {
+    var s = hit._source;
+    return (s.day || "") + "/" + (s.month || "") + "/" + (s.year || "");
+  }
+  function rotuloHit(hit) {
+    var s = hit._source;
+    // O número da edição impressa está no cabeçalho da página (ex.: "ano XCIX - nº 21.730")
+    var edicao = "";
+    var cabeca = String(s.conteudo || "").slice(0, 400);
+    var m = cabeca.match(/n[ºo°]\s*([0-9][0-9.]*)/i) || cabeca.match(/edi[çc][ãa]o\s*(?:n[ºo°]\s*)?([0-9][0-9.]*)/i);
+    if (m) edicao = " — Edição " + m[1];
+    return "Diário de " + dataHit(hit) + edicao + " — Pág. " + s.pagina;
+  }
+
+  /* ---------- histórico e preferências ---------- */
+  function lerHistorico() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch (e) { return []; }
+  }
+  function salvarHistorico(h) {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 300))); } catch (e) {}
+    renderHistorico();
+  }
+  function registrarHistorico(item) {
+    var h = lerHistorico(); h.unshift(item); salvarHistorico(h);
+  }
+  function selo(resultado) {
+    var map = {
+      "VALIDADO": '<span class="selo selo-ok">VALIDADO</span>',
+      "REVISAR": '<span class="selo selo-revisar">REVISAR MANUAL</span>',
+      "NÃO ENCONTRADO": '<span class="selo selo-nao">NÃO ENCONTRADO</span>',
+      "ENCONTRADO": '<span class="selo selo-encontrado">ENCONTRADO</span>',
+      "CANCELADO": '<span class="selo selo-canc">CANCELADO</span>'
+    };
+    return map[resultado] || escaparHtml(resultado);
+  }
+  function renderHistorico() {
+    var h = lerHistorico();
+    if (!h.length) { historicoCtn.innerHTML = '<p class="ajuda">Nenhuma validação registrada ainda.</p>'; return; }
+    var opcoes = ["VALIDADO", "ENCONTRADO", "REVISAR", "NÃO ENCONTRADO", "CANCELADO"];
+    var html = '<div style="overflow-x:auto;"><table><thead><tr><th>Quando</th><th>Aluno</th><th>Instituição</th><th>Resultado</th><th>Diário</th><th>Corrigir resultado</th></tr></thead><tbody>';
+    h.forEach(function (it, idx) {
+      var opts = opcoes.map(function (op) {
+        return '<option value="' + op + '"' + (op === it.resultado ? " selected" : "") + ">" + op + "</option>";
+      }).join("");
+      html += "<tr><td>" + escaparHtml(it.quando) + "</td><td>" + escaparHtml(it.aluno) + "</td><td>" +
+        escaparHtml(it.instituicao) + "</td><td>" + selo(it.resultado) +
+        (it.retificadoEm ? '<div class="legenda">retificado em ' + escaparHtml(it.retificadoEm) + "</div>" : "") +
+        '</td><td>' + escaparHtml(it.diario || "—") + "</td>" +
+        '<td><select class="retificar-select" data-idx="' + idx + '" aria-label="Corrigir resultado">' + opts + "</select></td></tr>";
+    });
+    historicoCtn.innerHTML = html + "</tbody></table></div>";
+  }
+  function modoAtual() {
+    var r = document.querySelector('input[name="modoAluno"]:checked');
+    return r ? r.value : "um";
+  }
+  function aplicarModo() {
+    var lote = modoAtual() === "lote";
+    blocoUmEl.hidden = lote;
+    blocoLoteEl.hidden = !lote;
+  }
+  function aplicarSoNome() {
+    institutionInput.disabled = soNomeChk.checked;
+    variationsInput.disabled = soNomeChk.checked;
+  }
+  function salvarPrefs() {
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        inst: institutionInput.value, variacoes: variationsInput.value,
+        anoIni: anoIniInput.value, anoFim: anoFimInput.value,
+        aluno: alunoInput.value, lote: loteTextarea.value, modo: modoAtual(),
+        soNome: soNomeChk.checked
+      }));
+    } catch (e) {}
+  }
+  function lerPrefs() {
+    try {
+      var p = JSON.parse(localStorage.getItem(PREF_KEY));
+      if (p) {
+        if (p.inst) institutionInput.value = p.inst;
+        if (p.variacoes) variationsInput.value = p.variacoes;
+        if (p.anoIni) anoIniInput.value = p.anoIni;
+        if (p.anoFim) anoFimInput.value = p.anoFim;
+        if (typeof p.aluno === "string") alunoInput.value = p.aluno;
+        if (typeof p.lote === "string") loteTextarea.value = p.lote;
+        if (p.modo === "lote" || p.modo === "um") {
+          var radio = document.querySelector('input[name="modoAluno"][value="' + p.modo + '"]');
+          if (radio) radio.checked = true;
+        }
+        aplicarModo();
+        if (typeof p.soNome === "boolean") soNomeChk.checked = p.soNome;
+        aplicarSoNome();
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- UI ---------- */
+  function mostrarErro(msg) {
+    erroCtn.innerHTML = msg ? '<div class="erro-caixa">' + msg + "</div>" : "";
+  }
+  function idadeAnos(v) {
+    v = String(v || "").trim();
+    return /^[12][0-9]{3}$/.test(v) ? v : "";
+  }
+  function log(msg) {
+    var li = document.createElement("li");
+    li.textContent = msg;
+    logListEl.appendChild(li);
+    logListEl.scrollTop = logListEl.scrollHeight;
+  }
+  function progresso(feito, total, texto) {
+    var pct = total ? Math.min(100, Math.round(feito / total * 100)) : 0;
+    progressoBarraEl.style.width = pct + "%";
+    progressoTextoEl.textContent = texto || "";
+  }
+  function botoesDoHit(hit, nome) {
+    var nomeLimpo = String(nome).replace(/"/g, "");
+    return '<div class="botoes-resultado">' +
+      '<a class="btn btn-azul" target="_blank" rel="noopener" href="' + linkPdf(hit) + '">Baixar esta página em PDF (oficial)</a>' +
+      '<a class="btn btn-cinza" target="_blank" rel="noopener" href="' + linkVer(hit, nomeLimpo) + '">Ver a folha do jornal</a>' +
+      "</div>" +
+      '<p class="legenda">“Baixar” baixa o PDF oficial desta página (arquivo de verdade, com Ctrl+F para achar os nomes). “Ver a folha do jornal” abre a mesma página no site oficial do DOOL, para conferência final.</p>';
+  }
+  function cartãoValidado(nomeAluno, instituicao, hit, conf) {
+    var trecho = conf.melhor ? trechoMarcado(conf.conteudo, conf.alinhado, conf.melhor.alunoOcc, conf.melhor.instOcc) : "";
+    return '<div class="card"><div class="veredito v-ok">' +
+      '<p class="titulo-veredito">✓ VALIDADO</p>' +
+      "<p><b>Aluno:</b> " + escaparHtml(nomeAluno) + "</p>" +
+      "<p><b>Instituição conferida:</b> " + escaparHtml(conf.melhor ? conf.melhor.inst : instituicao) + "</p>" +
+      "<p>Os dois nomes aparecem <b>juntos no mesmo trecho</b> da página do Diário Oficial:</p>" +
+      "<p><b>" + escaparHtml(rotuloHit(hit)) + "</b></p>" +
+      (trecho ? '<div class="trecho">' + trecho + "</div>" : "") +
+      '<p class="legenda">Amarelo = aluno · Verde = instituição. Baixe o PDF oficial da página e guarde junto ao histórico do aluno — ele é a prova final.</p>' +
+      botoesDoHit(hit, nomeAluno) +
+      "</div></div>";
+  }
+  function cartãoCandidato(titulo, detalhe, hit, nomeAluno, conf) {
+    var trecho = "";
+    if (conf.alunoOcc.length) trecho = trechoMarcado(conf.conteudo, conf.alinhado, conf.alunoOcc[conf.alunoOcc.length - 1], conf.melhor && conf.veredito === "revisar" ? conf.melhor.instOcc : null);
+    return '<div class="candidato"><p><b>' + escaparHtml(titulo) + "</b> — " + escaparHtml(rotuloHit(hit)) + "</p>" +
+      "<p>" + detalhe + "</p>" +
+      (trecho ? '<div class="trecho">' + trecho + "</div>" : "") +
+      botoesDoHit(hit, nomeAluno) + "</div>";
+  }
+
+  async function validarUmAluno(nomeAluno, instituicoes, instituicaoPrincipal) {
+    // Retorna { tipo: 'validado'|'revisar'|'nao'|'cancelado', hit, conf, candidatos[], total, verificados, buscaAmpla }
+    var anoIni = idadeAnos(anoIniInput.value), anoFim = idadeAnos(anoFimInput.value);
+    var di = anoIni ? anoIni + "-01-01" : "", df = anoFim ? anoFim + "-12-31" : "";
+    if (anoIni && !anoFim) df = anoIni + "-12-31";
+    if (anoFim && !anoIni) di = anoFim + "-01-01";
+
+    var candidatos = [];
+    var vistos = {};
+    var verificados = 0, total = null, paginaApi = 0, exata = true, buscaAmpla = false;
+    var atingiuTeto = false;
+
+    while (!cancelado) {
+      var dados = await buscarPaginaApi(nomeAluno, paginaApi, exata, di, df);
+      var hits = (dados.hits && dados.hits.hits) || [];
+      if (total === null) {
+        total = dados.hits ? dados.hits.total : 0;
+        if (total === 0 && exata && paginaApi === 0) {
+          exata = false; buscaAmpla = true;
+          log("Nenhum resultado para o nome exato. Tentando busca ampla (nome sem aspas)...");
+          continue;
+        }
+        if (total === 0) return { tipo: "nao", candidatos: candidatos, total: 0, verificados: 0, buscaAmpla: buscaAmpla };
+        log("O DOOL encontrou " + total + " página(s) com esse nome. Conferindo uma por uma" +
+          (total > MAX_VERIFICAR ? " (primeiras " + MAX_VERIFICAR + "; use o ano de conclusão para reduzir)" : "") + "...");
+      }
+      if (!hits.length) break;
+
+      for (var i = 0; i < hits.length; i++) {
+        if (cancelado) break;
+        var hit = hits[i];
+        var chave = (hit._source.edicao_id || hit._source.diario_id) + "_" + hit._source.pagina;
+        if (vistos[chave]) continue;
+        vistos[chave] = true;
+        verificados++;
+        var conf = conferirPagina(hit._source.conteudo || "", nomeAluno, instituicoes);
+        if (conf.veredito === "validado") {
+          log("✓ " + rotuloHit(hit) + ": aluno e instituição juntos. Validado!");
+          return { tipo: "validado", hit: hit, conf: conf, candidatos: candidatos, total: total, verificados: verificados, buscaAmpla: buscaAmpla };
+        }
+        if (conf.veredito === "so_nome") {
+          log("• " + rotuloHit(hit) + ": aluno encontrado pelo nome (instituição não conferida).");
+          candidatos.push({ motivo: "so_nome", hit: hit, conf: conf });
+        } else if (conf.veredito === "revisar") {
+          log("? " + rotuloHit(hit) + ": aluno e instituição estão na página, mas em trechos diferentes. Guardado para revisão.");
+          candidatos.push({ motivo: "revisar", hit: hit, conf: conf });
+        } else if (conf.veredito === "sem_instituicao") {
+          log("— " + rotuloHit(hit) + ": aluno está, instituição não (página descartada).");
+          candidatos.push({ motivo: "sem_instituicao", hit: hit, conf: conf });
+        } else if (conf.veredito === "parcial") {
+          candidatos.push({ motivo: "parcial", hit: hit, conf: conf });
+        }
+        progresso(verificados, Math.min(total, MAX_VERIFICAR),
+          "Conferidas " + verificados + " de " + total + " página(s) — " + nomeAluno);
+        if (verificados >= MAX_VERIFICAR) { atingiuTeto = true; break; }
+      }
+      if (cancelado || atingiuTeto) break;
+      if (verificados >= total) break;
+      paginaApi++;
+    }
+    if (cancelado) return { tipo: "cancelado", candidatos: candidatos, total: total || 0, verificados: verificados, buscaAmpla: buscaAmpla };
+    var temRevisar = candidatos.some(function (c) { return c.motivo === "revisar"; });
+    var temSoNome = candidatos.some(function (c) { return c.motivo === "so_nome"; });
+    return {
+      tipo: temSoNome ? "encontrado" : (temRevisar ? "revisar" : "nao"), candidatos: candidatos, total: total || 0,
+      verificados: verificados, buscaAmpla: buscaAmpla, atingiuTeto: atingiuTeto
+    };
+  }
+
+  function registrarResultado(nomeAluno, instituicoes, r) {
+    var mapa = { validado: "VALIDADO", revisar: "REVISAR", nao: "NÃO ENCONTRADO", encontrado: "ENCONTRADO", cancelado: "CANCELADO" };
+    registrarHistorico({
+      quando: new Date().toLocaleString("pt-BR"),
+      aluno: nomeAluno,
+      instituicao: instituicoes[0] || "",
+      resultado: mapa[r.tipo] || r.tipo,
+      diario: r.hit ? rotuloHit(r.hit) : ""
+    });
+  }
+
+  function htmlResultadoFinal(nomeAluno, instituicoes, r) {
+    if (r.tipo === "validado") return cartãoValidado(nomeAluno, instituicoes[0], r.hit, r.conf);
+    if (r.tipo === "cancelado") {
+      return '<div class="card"><div class="veredito v-revisar"><p class="titulo-veredito">Busca cancelada</p>' +
+        "<p>A verificação de <b>" + escaparHtml(nomeAluno) + "</b> foi interrompida. Conferidas " + r.verificados + " página(s).</p></div></div>";
+    }
+    if (r.tipo === "encontrado") {
+      var achados = r.candidatos.filter(function (c) { return c.motivo === "so_nome"; });
+      var htmlE = '<div class="card"><div class="veredito v-encontrado">' +
+        '<p class="titulo-veredito">ALUNO ENCONTRADO PELO NOME</p>' +
+        "<p>O nome de <b>" + escaparHtml(nomeAluno) + "</b> aparece em <b>" + achados.length + " página(s)</b> do Diário Oficial (de " + r.verificados + " conferida(s))." +
+        (r.atingiuTeto ? " Parei no limite de páginas — se houver homônimos, informe o ano para reduzir." : "") + "</p>" +
+        "<p><b>A instituição não foi conferida</b> neste modo. Isto <b>não</b> é uma validação de instituição — abra o PDF da página abaixo para conferir antes de aceitar.</p></div>";
+      achados.slice(0, 10).forEach(function (c) {
+        htmlE += cartãoCandidato("Aluno encontrado pelo nome", "Instituição não conferida neste modo. Abra o PDF e confira a folha.", c.hit, nomeAluno, c.conf);
+      });
+      if (achados.length > 10) htmlE += '<p class="ajuda">E mais ' + (achados.length - 10) + " página(s) com esse nome — use o ano de conclusão para reduzir.</p>";
+      return htmlE + "</div>";
+    }
+    var html = '<div class="card"><div class="veredito ' + (r.tipo === "revisar" ? "v-revisar" : "v-nao") + '">' +
+      '<p class="titulo-veredito">' + (r.tipo === "revisar" ? "⚠ REVISAR MANUALMENTE" : "✗ NÃO VALIDADO") + "</p>" +
+      "<p>Não encontrei <b>" + escaparHtml(nomeAluno) + "</b> junto de <b>" + escaparHtml(instituicoes[0] || "(instituição não informada)") + "</b> no mesmo trecho do Diário.</p>" +
+      "<p>Páginas conferidas: " + r.verificados + (r.total ? " de " + r.total + " encontradas" : "") +
+      (r.buscaAmpla ? " (busca ampla, porque a busca exata não achou nada)" : "") +
+      (r.atingiuTeto ? ". Parei no limite de páginas — informe o ano de conclusão para procurar em menos páginas." : "") + "</p>";
+    if (r.tipo === "revisar") {
+      html += "<p>Porém, em alguma(s) página(s) o aluno e a instituição aparecem longe um do outro. Confira os trechos abaixo antes de negar:</p></div>";
+    } else {
+      html += "<p>Confira a grafia do nome e, se souber, o ano de conclusão. Páginas em que o aluno aparece sem a instituição foram descartadas — as principais ficam abaixo para conferência manual:</p></div>";
+    }
+    var lista = r.candidatos.filter(function (c) { return c.motivo === "revisar"; })
+      .concat(r.candidatos.filter(function (c) { return c.motivo !== "revisar"; }).slice(0, 5));
+    lista.forEach(function (c) {
+      if (c.motivo === "revisar") {
+        html += cartãoCandidato("Aluno e instituição na página, em trechos diferentes",
+          "Estão na mesma folha, mas longe um do outro — pode ser de outra turma/instituição da mesma página, ou uma lista longa. Abra o PDF e confira o edital inteiro.",
+          c.hit, nomeAluno, c.conf);
+      } else if (c.motivo === "sem_instituicao") {
+        html += cartãoCandidato("Aluno encontrado, instituição não está nesta página",
+          "Esta página é de outra instituição (ou a instituição não foi citada nela). Descartada da validação automática.",
+          c.hit, nomeAluno, c.conf);
+      } else {
+        html += cartãoCandidato("Nome parecido nesta página",
+          "A busca encontrou esta página, mas o nome não apareceu inteiro no texto. Confira no PDF.",
+          c.hit, nomeAluno, c.conf);
+      }
+    });
+    return html + "</div>";
+  }
+
+  async function executar() {
+    mostrarErro("");
+    var instituicao = institutionInput.value.trim();
+    var variacoes = variationsInput.value.split(";").map(function (s) { return s.trim(); }).filter(Boolean);
+    // Sem instituição quando: caixinha marcada OU campo vazio/só pontuação (ex.: ".")
+    var somenteNomeGlobal = soNomeChk.checked || normTokens(instituicao).length === 0;
+    var modo = document.querySelector('input[name="modoAluno"]:checked').value;
+    var linhas = [];
+    if (modo === "lote") {
+      linhas = loteTextarea.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      linhas = linhas.filter(function (n, i) { return linhas.indexOf(n) === i; });
+      if (!linhas.length) { mostrarErro("Cole pelo menos um nome completo por linha, no Passo 2."); loteTextarea.focus(); return; }
+    } else {
+      var n = alunoInput.value.trim();
+      if (!n) { mostrarErro("Preencha o nome completo do aluno no Passo 2."); alunoInput.focus(); return; }
+      linhas = [n];
+    }
+    // Cada linha pode trazer a instituição dela depois de "|": "Nome do Aluno | Instituição"
+    var trabalhos = linhas.map(function (linha) {
+      var corte = linha.lastIndexOf("|");
+      var nomeLimpo = (corte >= 0 ? linha.slice(0, corte) : linha).trim();
+      var instLinha = corte >= 0 ? linha.slice(corte + 1).trim() : null;
+      var insts;
+      if (instLinha !== null) insts = normTokens(instLinha).length ? [instLinha] : [];
+      else if (somenteNomeGlobal) insts = [];
+      else insts = [instituicao].concat(variacoes);
+      return { nome: nomeLimpo, insts: insts };
+    }).filter(function (t) { return t.nome; });
+    if (!trabalhos.length) { mostrarErro("Faltou o nome do aluno antes do “|”. Confira a lista e tente de novo."); return; }
+    salvarPrefs();
+
+    cancelado = false;
+    validarBtn.disabled = true;
+    limparTudoBtn.disabled = true;
+    pararBtn.hidden = false;
+    progressoCardEl.hidden = false;
+    logListEl.innerHTML = "";
+    resultadoCtn.innerHTML = "";
+    statusEl.innerHTML = '<span class="spinner"></span>Procurando no Diário Oficial...';
+    progresso(0, 0, "");
+
+    var htmlAcc = "";
+    try {
+      for (var idx = 0; idx < trabalhos.length; idx++) {
+        if (cancelado) break;
+        var trab = trabalhos[idx];
+        var nome = trab.nome;
+        var insts = trab.insts;
+        if (trabalhos.length > 1) {
+          log("=== Aluno " + (idx + 1) + " de " + trabalhos.length + ": " + nome + " ===");
+          statusEl.innerHTML = '<span class="spinner"></span>Aluno ' + (idx + 1) + " de " + trabalhos.length + ": " + escaparHtml(nome);
+        }
+        if (!insts.length) log("Modo só pelo nome: instituição não será conferida para " + nome + ".");
+        var r = await validarUmAluno(nome, insts, insts[0] || "");
+        registrarResultado(nome, insts, r);
+        resultadoCtn.innerHTML = htmlAcc + htmlResultadoFinal(nome, insts, r);
+        htmlAcc = resultadoCtn.innerHTML;
+        resultadoCtn.scrollIntoView({ behavior: "smooth", block: "start" });
+        progressoBarraEl.style.width = "100%";
+      }
+      statusEl.textContent = cancelado ? "Busca parada." : "Pronto.";
+    } catch (e) {
+      statusEl.textContent = "Erro.";
+      mostrarErro("Algo não respondeu como esperado: " + escaparHtml(e && e.message ? e.message : String(e)) +
+        '<br>Se o site do Diário estiver fora do ar, use a busca manual em <a href="' + DOOL + '" target="_blank" rel="noopener">dool.egba.ba.gov.br</a>.');
+    } finally {
+      validarBtn.disabled = false;
+      limparTudoBtn.disabled = false;
+      pararBtn.hidden = true;
+      salvarPrefs();
+    }
+  }
+
+  /* ---------- eventos ---------- */
+  document.querySelectorAll('input[name="modoAluno"]').forEach(function (radio) {
+    radio.addEventListener("change", function () { aplicarModo(); salvarPrefs(); });
+  });
+  soNomeChk.addEventListener("change", function () { aplicarSoNome(); salvarPrefs(); });
+  validarBtn.addEventListener("click", executar);
+  limparTudoBtn.addEventListener("click", function () {
+    // Apaga o resultado da tela e os campos do aluno; mantém instituição salva e o histórico.
+    resultadoCtn.innerHTML = "";
+    progressoCardEl.hidden = true;
+    logListEl.innerHTML = "";
+    progressoBarraEl.style.width = "0%";
+    progressoTextoEl.textContent = "";
+    statusEl.textContent = "";
+    mostrarErro("");
+    alunoInput.value = "";
+    loteTextarea.value = "";
+    var radioUm = document.querySelector('input[name="modoAluno"][value="um"]');
+    if (radioUm) radioUm.checked = true;
+    aplicarModo();
+    salvarPrefs();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    alunoInput.focus();
+  });
+  pararBtn.addEventListener("click", function () {
+    cancelado = true;
+    if (abortCtrl) try { abortCtrl.abort(); } catch (e) {}
+    log("Parando... (a página atual termina de ser conferida)");
+  });
+  alunoInput.addEventListener("keydown", function (e) { if (e.key === "Enter") executar(); });
+  [institutionInput, variationsInput, anoIniInput, anoFimInput, alunoInput, loteTextarea].forEach(function (el) {
+    el.addEventListener("input", salvarPrefs);
+    el.addEventListener("change", salvarPrefs);
+  });
+  historicoCtn.addEventListener("change", function (e) {
+    var sel = e.target;
+    if (!sel.classList || !sel.classList.contains("retificar-select")) return;
+    var h = lerHistorico();
+    var idx = parseInt(sel.getAttribute("data-idx"), 10);
+    if (isNaN(idx) || !h[idx]) return;
+    var novo = sel.value;
+    if (h[idx].resultado === novo) return;
+    h[idx].resultado = novo;
+    h[idx].retificadoEm = new Date().toLocaleString("pt-BR");
+    salvarHistorico(h);
+    histMsgEl.innerHTML = "Retificado: <b>" + escaparHtml(h[idx].aluno) + "</b> agora está como <b>" + escaparHtml(novo) + "</b>.";
+  });
+  $("exportarBtn").addEventListener("click", function () {
+    var h = lerHistorico();
+    if (!h.length) { mostrarErro("O histórico está vazio — nada para exportar."); return; }
+    var csv = "Quando;Aluno;Instituicao;Resultado;Diario;Retificado em\n" + h.map(function (it) {
+      return [it.quando, it.aluno, it.instituicao, it.resultado, it.diario, it.retificadoEm || ""]
+        .map(function (c) { return '"' + String(c || "").replace(/"/g, '""') + '"'; }).join(";");
+    }).reverse().join("\n");
+    var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "historico-validacoes-dool.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+  var limparArmadura = false;
+  $("limparBtn").addEventListener("click", function () {
+    var btn = $("limparBtn");
+    if (!limparArmadura) {
+      limparArmadura = true;
+      btn.textContent = "Tem certeza? Clique de novo para apagar";
+      setTimeout(function () { limparArmadura = false; btn.textContent = "Limpar histórico"; }, 4000);
+      return;
+    }
+    salvarHistorico([]);
+    limparArmadura = false;
+    btn.textContent = "Limpar histórico";
+  });
+
+  lerPrefs();
+  renderHistorico();
+
+  // exposto para testes automatizados da própria tela
+  window.__doolApp = { conferirPagina: conferirPagina, normTokens: normTokens, buscarPaginaApi: buscarPaginaApi };
+})();
+</script>
+
+</body>
+</html>
