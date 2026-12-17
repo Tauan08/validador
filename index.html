@@ -535,6 +535,19 @@
     };
     return map[resultado] || escaparHtml(resultado);
   }
+  // Campos do Diario (ano/data/edicao/pagina) para exibir no historico e exportar no CSV.
+  // Registros novos ja nascem com esses campos; os antigos sao lidos do texto salvo em "diario".
+  function camposDiario(it) {
+    var ano = it.anoDiario || "", data = it.dataDiario || "", edicao = it.edicao || "", pagina = it.pagina || "";
+    var d = String(it.diario || "");
+    if (!data || !ano) {
+      var mData = d.match(/Diário de (\d{2}\/\d{2}\/\d{4})/);
+      if (mData) { data = data || mData[1]; ano = ano || mData[1].slice(-4); }
+    }
+    if (!edicao) { var mEd = d.match(/Edição ([0-9.]+)/); if (mEd) edicao = mEd[1]; }
+    if (!pagina) { var mPag = d.match(/Pág\. ([0-9]+)/); if (mPag) pagina = mPag[1]; }
+    return { ano: String(ano), data: String(data), edicao: String(edicao), pagina: String(pagina) };
+  }
   function renderHistorico() {
     var h = lerHistorico();
     if (!h.length) { historicoCtn.innerHTML = '<p class="ajuda">Nenhuma validação registrada ainda.</p>'; return; }
@@ -544,10 +557,15 @@
       var opts = opcoes.map(function (op) {
         return '<option value="' + op + '"' + (op === it.resultado ? " selected" : "") + ">" + op + "</option>";
       }).join("");
+      var campos = camposDiario(it);
+      var partesDiario = [];
+      if (campos.ano) partesDiario.push("Ano " + campos.ano);
+      if (campos.pagina) partesDiario.push("Pág. " + campos.pagina);
+      if (campos.edicao) partesDiario.push("Ed. " + campos.edicao);
       html += "<tr><td>" + escaparHtml(it.quando) + "</td><td>" + escaparHtml(it.aluno) + "</td><td>" +
         escaparHtml(it.instituicao) + "</td><td>" + selo(it.resultado) +
         (it.retificadoEm ? '<div class="legenda">retificado em ' + escaparHtml(it.retificadoEm) + "</div>" : "") +
-        '</td><td>' + escaparHtml(it.diario || "—") + "</td>" +
+        '</td><td>' + escaparHtml(it.diario || "—") + (partesDiario.length ? '<div class="legenda">' + escaparHtml(partesDiario.join(" · ")) + "</div>" : "") + "</td>" +
         '<td><select class="retificar-select" data-idx="' + idx + '" aria-label="Corrigir resultado">' + opts + "</select></td><td><button type='button' class='btn-excluir-hist' data-idx='" + idx + "' aria-label='Excluir este registro do histórico' title='Excluir este aluno do histórico'>Excluir</button></td></tr>";
     });
     historicoCtn.innerHTML = html + "</tbody></table></div>";
@@ -716,12 +734,22 @@
 
   function registrarResultado(nomeAluno, instituicoes, r) {
     var mapa = { validado: "VALIDADO", revisar: "REVISAR", nao: "NÃO ENCONTRADO", encontrado: "ENCONTRADO", cancelado: "CANCELADO" };
+    var edicaoHit = "";
+    if (r.hit) {
+      var cabecaHit = String(r.hit._source.conteudo || "").slice(0, 400);
+      var mEdicaoHit = cabecaHit.match(/n[ºo°]\s*([0-9][0-9.]*)/i) || cabecaHit.match(/edi[çc][ãa]o\s*(?:n[ºo°]\s*)?([0-9][0-9.]*)/i);
+      if (mEdicaoHit) edicaoHit = mEdicaoHit[1];
+    }
     registrarHistorico({
       quando: new Date().toLocaleString("pt-BR"),
       aluno: nomeAluno,
       instituicao: instituicoes[0] || "",
       resultado: mapa[r.tipo] || r.tipo,
-      diario: r.hit ? rotuloHit(r.hit) : ""
+      diario: r.hit ? rotuloHit(r.hit) : "",
+      anoDiario: r.hit ? String(r.hit._source.year || "") : "",
+      dataDiario: r.hit ? dataHit(r.hit) : "",
+      edicao: edicaoHit,
+      pagina: r.hit ? String(r.hit._source.pagina || "") : ""
     });
   }
 
@@ -922,8 +950,9 @@
   $("exportarBtn").addEventListener("click", function () {
     var h = lerHistorico();
     if (!h.length) { mostrarErro("O histórico está vazio — nada para exportar."); return; }
-    var csv = "Quando;Aluno;Instituicao;Resultado;Diario;Retificado em\n" + h.map(function (it) {
-      return [it.quando, it.aluno, it.instituicao, it.resultado, it.diario, it.retificadoEm || ""]
+    var csv = "Quando;Aluno;Instituicao;Resultado;AnoDiario;DataDiario;Edicao;Pagina;Diario;Retificado em\n" + h.map(function (it) {
+      var cD = camposDiario(it);
+      return [it.quando, it.aluno, it.instituicao, it.resultado, cD.ano, cD.data, cD.edicao, cD.pagina, it.diario, it.retificadoEm || ""]
         .map(function (c) { return '"' + String(c || "").replace(/"/g, '""') + '"'; }).join(";");
     }).reverse().join("\n");
     var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
