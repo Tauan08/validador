@@ -79,6 +79,17 @@
   .acoes-hist { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
   .passos { margin: 0; padding-left: 22px; line-height: 1.6; font-size: 16.5px; }
   .erro-caixa { background: #fce8e6; border: 2px solid #b3261e; border-radius: 10px; padding: 12px 16px; margin-top: 12px; font-size: 16.5px; line-height: 1.5; }
+  /* monitor do DOOL (acrescentado: nao altera nada do layout/busca existentes) */
+  .monitor-dool { display:flex; gap:14px; align-items:center; position:sticky; top:8px; z-index:20; padding:12px 16px; }
+  .monitor-dool.online { border-left:8px solid #137333; }
+  .monitor-dool.fora { background:#fce8e6; border:3px solid #b3261e; }
+  #ecgCanvasEl { flex:none; width:140px; height:36px; background:#0e2018; border-radius:8px; }
+  .monitor-texto { min-width:0; font-size:17px; font-weight:bold; color:#14305c; }
+  .monitor-dool.fora .monitor-texto { color:#8c1d18; }
+  .monitor-bola { display:inline-block; width:13px; height:13px; border-radius:50%; background:#b06000; margin-right:9px; vertical-align:-1px; }
+  .monitor-dool.online .monitor-bola { background:#137333; }
+  .monitor-dool.fora .monitor-bola { background:#b3261e; }
+  @media (max-width: 640px) { #ecgCanvasEl { width:104px; height:32px; } }
   @media (max-width: 640px) {
     body { font-size: 17px; }
     header.topo h1 { font-size: 23px; }
@@ -95,6 +106,16 @@
   <header class="topo">
     <h1>Validador de Histórico — Diário Oficial</h1>
   </header>
+
+  <!-- Monitor do DOOL (acrescentado): sinal "pi-pi" quando o site esta no ar, linha reta vermelha quando cai. Nao interfere nas buscas. -->
+  <div class="card monitor-dool" id="monitorDoolEl" role="status" aria-live="polite">
+    <canvas id="ecgCanvasEl" width="140" height="36" aria-hidden="true"></canvas>
+    <div class="monitor-texto">
+      <div id="monitorTituloEl"><span class="monitor-bola"></span>Verificando o Diário Oficial...</div>
+      <div id="monitorDetalheEl" class="ajuda" style="margin:2px 0 0;">Sinal do site estilo "pi-pi": testando a cada 30 segundos. Se a linha ficar reta e vermelha, o DOOL caiu.</div>
+    </div>
+  </div>
+
 
   <div class="card">
     <h2>Passo 1 — Instituição</h2>
@@ -195,6 +216,8 @@
   var progressoBarraEl = $("progressoBarraEl"), progressoTextoEl = $("progressoTextoEl");
   var logListEl = $("logListEl"), resultadoCtn = $("resultadoCtn"), erroCtn = $("erroCtn");
   var historicoCtn = $("historicoCtn"), histMsgEl = $("histMsgEl");
+  var monitorDoolEl = $("monitorDoolEl"), ecgCanvasEl = $("ecgCanvasEl");
+  var monitorTituloEl = $("monitorTituloEl"), monitorDetalheEl = $("monitorDetalheEl");
 
   /* ---------- normalização ---------- */
   function stripAccents(s) {
@@ -328,6 +351,89 @@
     };
   }
 
+  /* ---------- monitor do DOOL (sinal tipo ECG: pi-pi / linha reta) ---------- */
+  /* Acrescentado depois, isolado: nao chama nem altera nenhuma busca existente. */
+  var monitorEstado = "checando"; // checando | online | fora
+  var monitorUltimaVerificacao = "";
+  var monitorVoltouAte = 0;
+  var monitorCtx = null;
+  function ecgY(p) {
+    // p em [0,70): um batimento = ondinha, pico do "pi", ondinha
+    if (p < 10) return 0;
+    if (p < 15) return -3 * Math.sin((p - 10) / 5 * Math.PI);
+    if (p < 21) return 0;
+    if (p < 24) return 4 * ((p - 21) / 3);
+    if (p < 27) return 4 - 20 * ((p - 24) / 3);
+    if (p < 30) return -16 + 22 * ((p - 27) / 3);
+    if (p < 36) return 6 * (1 - (p - 30) / 6);
+    if (p < 48) return -5 * Math.sin((p - 36) / 12 * Math.PI);
+    return 0;
+  }
+  function desenharECG(ts) {
+    if (!monitorCtx || !ecgCanvasEl) return;
+    var ctx = monitorCtx, W = ecgCanvasEl.width, H = ecgCanvasEl.height, meio = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = monitorEstado === "online" ? "#35d07f" : (monitorEstado === "fora" ? "#ff6b5e" : "#ffb74d");
+    ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
+    for (var x = 0; x <= W; x += 2) {
+      var y;
+      if (monitorEstado === "online") y = meio + ecgY((x + ts / 18) % 70);
+      else if (monitorEstado === "fora") y = meio + Math.sin(x * 0.9 + ts / 90) * 0.7;
+      else y = meio + Math.sin((x + ts / 30) * 0.12) * 2.2;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    requestAnimationFrame(desenharECG);
+  }
+  function definirMonitorEstado(estado, detalhe) {
+    var anterior = monitorEstado;
+    monitorEstado = estado;
+    if (!monitorDoolEl) return;
+    monitorDoolEl.className = "card monitor-dool" + (estado === "online" ? " online" : estado === "fora" ? " fora" : "");
+    if (estado !== "checando") monitorUltimaVerificacao = new Date().toLocaleTimeString("pt-BR");
+    if (anterior === "fora" && estado === "online") monitorVoltouAte = Date.now() + 10000;
+    if (estado === "online") {
+      var voltou = Date.now() < monitorVoltouAte;
+      monitorTituloEl.innerHTML = '<span class="monitor-bola"></span>' + (voltou ? "O Diário Oficial voltou!" : "Diário Oficial no ar");
+      monitorDetalheEl.textContent = detalhe || ("Sinal normal (pi-pi). Última verificação: " + monitorUltimaVerificacao + " — testando a cada 30 segundos.");
+    } else if (estado === "fora") {
+      monitorTituloEl.innerHTML = '<span class="monitor-bola"></span>Diário Oficial fora do ar';
+      monitorDetalheEl.textContent = detalhe || ("A linha ficou reta: o site não está respondendo agora. As buscas vão falhar até ele voltar — testando a cada 30 segundos. Última verificação: " + monitorUltimaVerificacao + ".");
+    }
+  }
+  async function fetchMonitor(url, ms, opts) {
+    var ctrlM = new AbortController();
+    var timerM = setTimeout(function () { try { ctrlM.abort(); } catch (eM) {} }, ms);
+    try {
+      return await fetch(url, Object.assign({}, opts || {}, { signal: ctrlM.signal, cache: "no-store" }));
+    } finally { clearTimeout(timerM); }
+  }
+  async function testarDool() {
+    var base = window.__PROXY_DOOL__ || DOOL;
+    var sufixo = "?_doolcheck=" + Date.now();
+    try {
+      var r = await fetchMonitor(base + "/" + sufixo, 10000);
+      if (r && (r.ok || r.type === "opaque")) { definirMonitorEstado("online"); return; }
+      throw new Error("HTTP " + (r && r.status));
+    } catch (e1) {
+      try {
+        // 2a chance: requisicao opaca (nao le a resposta) so para saber se o servidor responde
+        await fetchMonitor(base + "/" + sufixo, 10000, { mode: "no-cors" });
+        definirMonitorEstado("online");
+      } catch (e2) {
+        definirMonitorEstado("fora", "A linha ficou reta: o DOOL não respondeu (verificação " + new Date().toLocaleTimeString("pt-BR") + "). As buscas vão falhar até ele voltar — testando a cada 30 segundos.");
+      }
+    }
+  }
+  function iniciarMonitorDool() {
+    if (!monitorDoolEl || !ecgCanvasEl) return;
+    monitorCtx = ecgCanvasEl.getContext("2d");
+    requestAnimationFrame(desenharECG);
+    testarDool();
+    setInterval(function () { testarDool(); }, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) testarDool(); });
+  }
+
   /* ---------- acesso ao DOOL ---------- */
   async function buscarPaginaApi(nome, paginaApi, exata, di, df) {
     var q = exata ? '"' + nome.replace(/"/g, "") + '"' : nome;
@@ -402,6 +508,7 @@
   function salvarHistorico(h) {
     try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 300))); } catch (e) {}
     renderHistorico();
+  iniciarMonitorDool();
   }
   function registrarHistorico(item) {
     var h = lerHistorico(); h.unshift(item); salvarHistorico(h);
